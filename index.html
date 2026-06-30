@@ -5,13 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TfL Live Network Status — John Mikel Regida</title>
   <meta name="description" content="Real-time London transport line status — Underground, Overground, Elizabeth line, DLR and trams — fetched live from the TfL Unified API. By John Mikel Regida.">
+  <link rel="canonical" href="https://www.johnmikelregida.com/labs/tfl">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0B0B0D">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="John Mikel Regida">
+  <meta property="og:title" content="TfL Live Status — John Mikel Regida">
+  <meta property="og:description" content="Live London transport line status fetched client-side from the TfL Unified API (no key), with an offline snapshot fallback and the official line colours.">
+  <meta property="og:url" content="https://www.johnmikelregida.com/labs/tfl">
+  <meta property="og:image" content="https://www.johnmikelregida.com/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TfL Live Status — John Mikel Regida">
+  <meta name="twitter:description" content="Live London transport line status fetched client-side from the TfL Unified API (no key), with an offline snapshot fallback and the official line colours.">
+  <meta name="twitter:image" content="https://www.johnmikelregida.com/og.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,340..500&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root{
       --bg:#0B0B0D;--surface:rgba(255,255,255,.025);--surface2:rgba(255,255,255,.05);
-      --text:#ECECEA;--muted:#8A8A8F;--faint:#5E5E63;--line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.2);
+      --text:#ECECEA;--muted:#8A8A8F;--faint:#7B7B80;--line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.2);
       --accent:#7C9CC2;--good:#5FBF6E;--warn:#E0A85C;--bad:#E0795B;--grid:rgba(255,255,255,.022);
     }
     *{box-sizing:border-box}
@@ -24,7 +38,7 @@
     a{color:inherit}
     .mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
     .top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:54px}
-    .back{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+    .back{display:inline-block;padding:8px 4px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
     .back:hover{color:var(--text)}
     .badge{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--good);
       border:1px solid rgba(95,191,110,.42);border-radius:999px;padding:5px 11px}
@@ -102,6 +116,7 @@
     if(/minor|reduced/i.test(status)) return "s-minor";
     return "s-bad";
   }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
   function render(data, live){
     var lines = data.lines;
     var good = lines.filter(function(l){return /good service/i.test(l.status);}).length;
@@ -122,12 +137,12 @@
     document.getElementById("lines").innerHTML = lines.map(function(l){
       var col = COLORS[l.id] || "var(--accent)";
       return '<div class="lrow"><span class="swatch" style="background:'+col+'"></span>'+
-        '<span><div class="lname">'+l.name+'</div><div class="lmode">'+l.mode.replace("-line","").replace("-"," ")+'</div></span>'+
-        '<span class="lstat '+sevClass(l.sev,l.status)+'">'+l.status+'</span></div>';
+        '<span><div class="lname">'+esc(l.name)+'</div><div class="lmode">'+esc(l.mode.replace("-line","").replace("-"," "))+'</div></span>'+
+        '<span class="lstat '+sevClass(l.sev,l.status)+'">'+esc(l.status)+'</span></div>';
     }).join("");
     var bad = lines.filter(function(l){return !/good service/i.test(l.status);});
     document.getElementById("disr").innerHTML = bad.length ? bad.map(function(l){
-      return '<div class="ditem"><div class="dh">'+l.name+' — '+l.status+'</div>'+(l.reason?'<div class="dr">'+l.reason+'</div>':'')+'</div>';
+      return '<div class="ditem"><div class="dh">'+esc(l.name)+' — '+esc(l.status)+'</div>'+(l.reason?'<div class="dr">'+esc(l.reason)+'</div>':'')+'</div>';
     }).join("") : '<div class="allgood">✓ Good service across the whole tracked network.</div>';
   }
 
