@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TfL Live Network Status — John Mikel Regida</title>
+  <meta name="description" content="Real-time London transport line status — Underground, Overground, Elizabeth line, DLR and trams — fetched live from the TfL Unified API. By John Mikel Regida.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,340..500&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0B0B0D;--surface:rgba(255,255,255,.025);--surface2:rgba(255,255,255,.05);
+      --text:#ECECEA;--muted:#8A8A8F;--faint:#5E5E63;--line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.2);
+      --accent:#7C9CC2;--good:#5FBF6E;--warn:#E0A85C;--bad:#E0795B;--grid:rgba(255,255,255,.022);
+    }
+    *{box-sizing:border-box}
+    html{color:var(--text);background:var(--bg);font-family:"Inter",ui-sans-serif,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+    body{margin:0;min-height:100vh;line-height:1.6;background:radial-gradient(900px circle at 80% -5%,rgba(124,156,194,.08),transparent 45%),var(--bg)}
+    body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+      background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+      background-size:64px 64px;-webkit-mask-image:radial-gradient(circle at 50% 25%,#000,transparent 80%)}
+    .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:40px clamp(20px,5vw,56px) 90px}
+    a{color:inherit}
+    .mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:54px}
+    .back{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+    .back:hover{color:var(--text)}
+    .badge{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--good);
+      border:1px solid rgba(95,191,110,.42);border-radius:999px;padding:5px 11px}
+    .badge i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:8px;vertical-align:middle;animation:pulse 2.4s ease infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+    .eyebrow b{color:var(--accent);font-weight:500}
+    h1{font-family:"Fraunces",Georgia,serif;font-weight:400;font-size:clamp(2.4rem,5vw,3.8rem);line-height:1.0;letter-spacing:-.02em;margin:0;max-width:17ch}
+    .lede{margin:22px 0 0;max-width:64ch;color:var(--muted);font-size:1.05rem;line-height:1.65}
+    .asof{margin-top:14px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+    .rule{width:84px;height:2px;background:var(--accent);margin:22px 0 0}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:44px 0 0}
+    .card{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px}
+    .card .fig{font-family:"Fraunces",Georgia,serif;font-size:2rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .card .fig em{font-style:normal;color:var(--accent)}
+    .card .lab{margin-top:12px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+    .card.good .fig{color:var(--good)} .card.bad .fig{color:var(--bad)}
+    .panel{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:22px;margin-top:24px}
+    .panel h2{margin:0 0 18px;font-family:"Fraunces",Georgia,serif;font-weight:460;font-size:1.3rem;letter-spacing:-.01em}
+    .lines{display:grid;grid-template-columns:repeat(2,1fr);gap:2px}
+    @media(max-width:680px){.lines{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+    .lrow{display:grid;grid-template-columns:5px 1fr auto;gap:14px;align-items:center;padding:14px 6px;border-top:1px solid var(--line)}
+    .lrow .swatch{width:5px;height:26px;border-radius:3px}
+    .lrow .lname{font-size:.98rem}
+    .lrow .lmode{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-top:2px}
+    .lrow .lstat{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;text-align:right;white-space:nowrap}
+    .s-good{color:var(--good)} .s-minor{color:var(--warn)} .s-bad{color:var(--bad)}
+    .disr{display:grid;gap:12px}
+    .ditem{border-left:2px solid var(--bad);padding:4px 0 4px 16px}
+    .ditem .dh{font-weight:550} .ditem .dr{color:var(--muted);font-size:.92rem;margin-top:3px}
+    .allgood{color:var(--good);font-family:"IBM Plex Mono",monospace;font-size:.95rem;letter-spacing:.04em}
+    .foot{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a class="back" href="https://www.johnmikelregida.com/">← John Mikel Regida</a>
+      <span class="badge" id="badge"><i></i>Live · TfL API</span>
+    </div>
+    <div class="eyebrow"><b>TfL</b> · Live network status</div>
+    <h1>Is London moving right now?</h1>
+    <p class="lede">Real-time line status across the Underground, Overground, Elizabeth line, DLR and trams — fetched live, in your browser, from the TfL Unified API. A small study in turning a public real-time feed into something glanceable.</p>
+    <div class="asof" id="asof"></div>
+    <div class="rule"></div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="panel">
+      <h2>Lines</h2>
+      <div class="lines" id="lines"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Current disruptions</h2>
+      <div class="disr" id="disr"></div>
+    </div>
+
+    <div class="foot">
+      <span>By John Mikel Regida · Lead Data Architect</span>
+      <span>Source · TfL Unified API (api.tfl.gov.uk)</span>
+    </div>
+  </div>
+
+  <script>
+  var SNAP = __DATA__;
+  var COLORS = {
+    bakerloo:"#B36305",central:"#E32017",circle:"#FFD300",district:"#00782A","hammersmith-city":"#F3A9BB",
+    jubilee:"#A0A5A9",metropolitan:"#9B0056",northern:"#fff",piccadilly:"#003688",victoria:"#0098D4","waterloo-city":"#95CDBA",
+    dlr:"#00A4A7",elizabeth:"#6950A1",liberty:"#61686B",lioness:"#FAA61A",mildmay:"#006FB0",suffragette:"#5BBD72",
+    weaver:"#823A62",windrush:"#ED1B00",tram:"#84B817","london-overground":"#EE7C0E"
+  };
+  function sevClass(sev,status){
+    if(/good service/i.test(status)) return "s-good";
+    if(/minor|reduced/i.test(status)) return "s-minor";
+    return "s-bad";
+  }
+  function render(data, live){
+    var lines = data.lines;
+    var good = lines.filter(function(l){return /good service/i.test(l.status);}).length;
+    var disrupted = lines.length - good;
+    var modes = {}; lines.forEach(function(l){modes[l.mode]=1;});
+    document.getElementById("asof").textContent = (live?"Live · fetched ":"Snapshot · ") + (live? new Date().toLocaleTimeString("en-GB") : data.asOf);
+    var b=document.getElementById("badge");
+    if(live){ b.style.color="var(--good)"; b.style.borderColor="rgba(95,191,110,.42)"; b.innerHTML='<i></i>Live · TfL API'; }
+    else { b.style.color="var(--muted)"; b.style.borderColor="var(--line-strong)"; b.innerHTML="Snapshot"; }
+    document.getElementById("cards").innerHTML = [
+      {fig:lines.length, lab:"Lines tracked"},
+      {fig:Math.round(good/lines.length*100)+"<em>%</em>", lab:"Good service", cls:"good"},
+      {fig:disrupted, lab:"With disruption", cls:disrupted?"bad":""},
+      {fig:Object.keys(modes).length, lab:"Modes"}
+    ].map(function(c){return '<div class="card '+(c.cls||'')+'"><div class="fig">'+c.fig+'</div><div class="lab">'+c.lab+'</div></div>';}).join("");
+    // sort: disrupted first
+    lines.sort(function(a,b){ return (/(good service)/i.test(a.status)?1:0)-(/(good service)/i.test(b.status)?1:0); });
+    document.getElementById("lines").innerHTML = lines.map(function(l){
+      var col = COLORS[l.id] || "var(--accent)";
+      return '<div class="lrow"><span class="swatch" style="background:'+col+'"></span>'+
+        '<span><div class="lname">'+l.name+'</div><div class="lmode">'+l.mode.replace("-line","").replace("-"," ")+'</div></span>'+
+        '<span class="lstat '+sevClass(l.sev,l.status)+'">'+l.status+'</span></div>';
+    }).join("");
+    var bad = lines.filter(function(l){return !/good service/i.test(l.status);});
+    document.getElementById("disr").innerHTML = bad.length ? bad.map(function(l){
+      return '<div class="ditem"><div class="dh">'+l.name+' — '+l.status+'</div>'+(l.reason?'<div class="dr">'+l.reason+'</div>':'')+'</div>';
+    }).join("") : '<div class="allgood">✓ Good service across the whole tracked network.</div>';
+  }
+
+  render(SNAP, false);
+  // attempt a live refresh (TfL Unified API is CORS-enabled for browser GET)
+  fetch("https://api.tfl.gov.uk/Line/Mode/tube,dlr,overground,elizabeth-line,tram/Status")
+    .then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+    .then(function(d){
+      var lines = d.map(function(l){ var ls=(l.lineStatuses||[{}])[0];
+        return {id:l.id,name:l.name,mode:l.modeName,sev:ls.statusSeverity,status:ls.statusSeverityDescription||"Unknown",reason:ls.reason||""}; });
+      if(lines.length) render({lines:lines}, true);
+    })
+    .catch(function(){ /* keep snapshot */ });
+  </script>
+</body>
+</html>
